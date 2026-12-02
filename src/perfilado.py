@@ -1,77 +1,110 @@
-"""Perfilado de tablas con PySpark.
+"""Perfilado de una tabla: una fila por columna con sus métricas de calidad.
 
 Uso en un notebook:
     from perfilado import perfilar
-    perfil = perfilar(spark.table("workspace.accidentes_madrid.bronze_accidentes"))
-    display(perfil)
+    display(perfilar(spark.table("workspace.accidentes_madrid.bronze_accidentes")))
 
-Devuelve un DataFrame con una fila por columna y estas métricas:
-filas, tipo_declarado, nulos, vacios, pct_nulos_vacios, distintos,
-min_texto / max_texto (orden alfabético), min_num / max_num (solo si hay
-valores numéricos), pct_entero, pct_decimal, pct_fecha (tipo inferido en
-columnas de texto), top_valores (categóricas) y top_patrones (formato).
+Qué devuelve (una fila por columna):
+    filas, nulos, vacios, pct_nulos_vacios, distintos,
+    min_texto / max_texto   -> mínimo y máximo por orden alfabético
+    min_num / max_num       -> mínimo y máximo si los valores se pueden leer como número
+    pct_entero, pct_decimal, pct_fecha -> % de valores que se pueden convertir a ese tipo
+    top_valores             -> los valores más repetidos (solo si hay pocos distintos)
+    top_patrones            -> formato de los valores (A = letra, 9 = dígito)
+
+Todo se calcula con consultas SQL, una por columna.
 """
-from pyspark.sql import functions as F
-from pyspark.sql.types import StringType
 
-COLUMNAS_TECNICAS = {"_ingest_ts", "_source_file", "_corrupt_record"}
+COLUMNAS_TECNICAS = ["_ingest_ts", "_source_file", "_corrupt_record"]
 
 
-def _patron(c):
-    """Sustituye letras por A y dígitos por 9 para ver el formato del valor."""
-    return F.regexp_replace(F.regexp_replace(c, r"[A-Za-zÁ-ú]", "A"), r"[0-9]", "9")
+def _mas_frecuentes(spark, expresion, cuantos):
+    """Devuelve los valores más repetidos como texto: 'valor (veces); valor (veces)'."""
+    consulta = f"""
+        SELECT valor, count(*) AS veces
+        FROM perfil_tabla
+        LATERAL VIEW OUTER explode(array({expresion})) t AS valor
+        WHERE valor IS NOT NULL
+        GROUP BY valor
+        ORDER BY veces DESC, valor
+        LIMIT {cuantos}
+    """
+    texto = ""
+    for fila in spark.sql(consulta).collect():
+        if texto != "":
+            texto = texto + "; "
+        texto = texto + f"{fila['valor']} ({fila['veces']})"
+    return texto
 
 
-def _top(df, nombre, expr_valor, n):
-    """Los n valores más frecuentes de una expresión, como texto 'valor (cuántos)'."""
-    filas = (
-        df.select(expr_valor.alias("v")).where(F.col("v").isNotNull())
-        .groupBy("v").count().orderBy(F.desc("count"), "v").limit(n).collect()
-    )
-    return "; ".join(f"{r['v']} ({r['count']})" for r in filas)
-
-
-def perfilar(df, top_n=5, max_categorias=50, excluir_tecnicas=True):
-    """Perfila todas las columnas de un DataFrame. Ver el docstring del módulo."""
-    columnas = [c for c in df.columns if not (excluir_tecnicas and c in COLUMNAS_TECNICAS)]
+def perfilar(df, top_n=5, max_categorias=50):
+    """Perfila todas las columnas de un DataFrame (menos las técnicas)."""
+    spark = df.sparkSession
+    df.createOrReplaceTempView("perfil_tabla")
     filas = df.count()
+
     resultado = []
-    for nombre in columnas:
-        c = F.col(f"`{nombre}`")
-        txt = c.cast("string")
-        informado = txt.isNotNull() & (F.trim(txt) != "")
-        valor = F.when(informado, F.trim(txt))
-        agg = df.agg(
-            F.sum(F.when(c.isNull(), 1).otherwise(0)).alias("nulos"),
-            F.sum(F.when(c.isNotNull() & (F.trim(txt) == ""), 1).otherwise(0)).alias("vacios"),
-            F.countDistinct(valor).alias("distintos"),
-            F.min(valor).alias("min_texto"),
-            F.max(valor).alias("max_texto"),
-            F.min(F.expr(f"try_cast(trim(cast(`{nombre}` as string)) as double)")).alias("min_num"),
-            F.max(F.expr(f"try_cast(trim(cast(`{nombre}` as string)) as double)")).alias("max_num"),
-            F.sum(F.when(F.expr(f"try_cast(trim(cast(`{nombre}` as string)) as bigint)").isNotNull(), 1).otherwise(0)).alias("n_entero"),
-            F.sum(F.when(F.expr(f"try_cast(trim(cast(`{nombre}` as string)) as double)").isNotNull(), 1).otherwise(0)).alias("n_decimal"),
-            F.sum(F.when(F.expr(f"try_cast(trim(cast(`{nombre}` as string)) as date)").isNotNull(), 1).otherwise(0)).alias("n_fecha"),
-        ).first()
-        n_inf = filas - (agg["nulos"] or 0) - (agg["vacios"] or 0)
+    for nombre in df.columns:
+        if nombre in COLUMNAS_TECNICAS:
+            continue
 
-        def pct(n):
-            return round(100 * (n or 0) / n_inf, 2) if n_inf else None
+        # El valor de la columna como texto, y el mismo sin espacios y sin vacíos
+        texto = f"cast(`{nombre}` AS string)"
+        valor = f"nullif(trim({texto}), '')"
 
-        categorica = agg["distintos"] is not None and agg["distintos"] <= max_categorias
+        fila = spark.sql(f"""
+            SELECT
+                sum(CASE WHEN `{nombre}` IS NULL THEN 1 ELSE 0 END)           AS nulos,
+                sum(CASE WHEN trim({texto}) = '' THEN 1 ELSE 0 END)           AS vacios,
+                count(DISTINCT {valor})                                       AS distintos,
+                min({valor})                                                  AS min_texto,
+                max({valor})                                                  AS max_texto,
+                min(try_cast({valor} AS double))                              AS min_num,
+                max(try_cast({valor} AS double))                              AS max_num,
+                sum(CASE WHEN try_cast({valor} AS bigint) IS NOT NULL THEN 1 ELSE 0 END) AS n_entero,
+                sum(CASE WHEN try_cast({valor} AS double) IS NOT NULL THEN 1 ELSE 0 END) AS n_decimal,
+                sum(CASE WHEN try_cast({valor} AS date)   IS NOT NULL THEN 1 ELSE 0 END) AS n_fecha
+            FROM perfil_tabla
+        """).first()
+
+        nulos = fila["nulos"] or 0
+        vacios = fila["vacios"] or 0
+        informados = filas - nulos - vacios
+
+        # Porcentajes de conversión sobre los valores informados
+        if informados > 0:
+            pct_entero = round(100 * fila["n_entero"] / informados, 2)
+            pct_decimal = round(100 * fila["n_decimal"] / informados, 2)
+            pct_fecha = round(100 * fila["n_fecha"] / informados, 2)
+        else:
+            pct_entero = pct_decimal = pct_fecha = None
+
+        if filas > 0:
+            pct_nulos_vacios = round(100 * (nulos + vacios) / filas, 2)
+        else:
+            pct_nulos_vacios = None
+
+        # Valores más repetidos: solo en columnas con pocas categorías
+        if fila["distintos"] <= max_categorias:
+            top_valores = _mas_frecuentes(spark, valor, top_n)
+        else:
+            top_valores = None
+
+        # Formato: letras -> A y dígitos -> 9
+        patron = f"regexp_replace(regexp_replace({valor}, '[A-Za-zÁ-ú]', 'A'), '[0-9]', '9')"
+        top_patrones = _mas_frecuentes(spark, patron, 3)
+
         resultado.append((
             nombre, df.schema[nombre].dataType.simpleString(), filas,
-            int(agg["nulos"] or 0), int(agg["vacios"] or 0),
-            round(100 * ((agg["nulos"] or 0) + (agg["vacios"] or 0)) / filas, 2) if filas else None,
-            int(agg["distintos"] or 0), agg["min_texto"], agg["max_texto"],
-            agg["min_num"], agg["max_num"],
-            pct(agg["n_entero"]), pct(agg["n_decimal"]), pct(agg["n_fecha"]),
-            _top(df, nombre, valor, top_n) if categorica else None,
-            _top(df, nombre, _patron(valor), 3),
+            int(nulos), int(vacios), pct_nulos_vacios, int(fila["distintos"]),
+            fila["min_texto"], fila["max_texto"], fila["min_num"], fila["max_num"],
+            pct_entero, pct_decimal, pct_fecha, top_valores, top_patrones,
         ))
-    return df.sparkSession.createDataFrame(resultado, schema=(
+
+    esquema = (
         "columna string, tipo_declarado string, filas long, nulos long, vacios long, "
         "pct_nulos_vacios double, distintos long, min_texto string, max_texto string, "
         "min_num double, max_num double, pct_entero double, pct_decimal double, "
         "pct_fecha double, top_valores string, top_patrones string"
-    ))
+    )
+    return spark.createDataFrame(resultado, schema=esquema)
