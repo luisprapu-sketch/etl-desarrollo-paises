@@ -2,7 +2,7 @@
 
 Pipeline de ingesta y calidad del dato (Trabajo 1) sobre Databricks Free Edition. Continúa en el Trabajo 2 (modelo dimensional y lakehouse).
 
-**Autores:** Luis Prados y Alejandro Francisco Espí (CUNEF, ETL, grupo XX)
+**Autores:** Luis Prados y Alejandro Francisco Espí 
 
 ## Pregunta de dominio
 
