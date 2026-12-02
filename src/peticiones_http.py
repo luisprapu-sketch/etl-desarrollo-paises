@@ -14,11 +14,7 @@ el fichero crudo debe ser lo que contestó la API, sin que lo hayamos tocado.
     from peticiones_http import get_json
     festivos = get_json(URL)
 
-`get_json` devuelve el JSON ya convertido a objeto de Python. Es el reemplazo
-directo del `descargar_json()` que está escrito a mano en el notebook 01c.
-
-El orden de los parámetros es el mismo que el de `descargar_json`, para que al
-migrar el 01c no cambie el significado de ninguna llamada.
+`get_json` devuelve el JSON ya convertido a objeto de Python.
 """
 import json
 import time
