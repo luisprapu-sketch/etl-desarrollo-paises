@@ -58,7 +58,7 @@ La tabla `bronze_fmi` guarda **todas las columnas como texto**, sin interpretar,
 criterio que las otras fuentes. Se añaden dos columnas técnicas: `_ingest_ts` (momento de la
 ingesta) y `_source_file` (fichero del que salió cada fila).
 
-Resultado: **___ filas**.
+Resultado: **51.635 filas** (5 indicadores, todos los países y grupos del FMI, años 1980 a 2031).
 
 ### Idempotencia
 
@@ -98,7 +98,16 @@ Umbrales de R10:
 
 ### Resultado
 
-Filas en silver: **___**. Filas en cuarentena: **___**.
+| Paso | Filas |
+|---|---|
+| Bronze | 51.635 |
+| Quitadas por R08 (años fuera de 2010–2023) | 35.816 |
+| Cambiadas por R07 (Kosovo `UVK` → `XKX`) | 152 en bronze, 70 dentro del periodo |
+| **Silver** | **13.455** |
+| **Cuarentena** | **2.364**, todas por «código que no es un país» (35 códigos de grupos del FMI) |
+
+Ningún valor ha caído en los rangos de R10 ni hay repetidos (R11): las reglas se dejan igualmente
+porque protegen contra una carga futura con errores.
 
 ## 5. Capa silver (`03b_silver_fmi`)
 
@@ -130,8 +139,8 @@ porque Delta no permite reemplazar una tabla que las tiene activas.
 
 | Intento | Error devuelto |
 |---|---|
-| `anio = 1900` | ___ |
-| `iso3 = NULL` | ___ |
+| `anio = 1900` | `[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] CHECK constraint anio_en_periodo ((anio >= 2010) AND (anio <= 2023)) violated by row with values` |
+| `iso3 = NULL` | `[DELTA_NOT_NULL_CONSTRAINT_VIOLATED] NOT NULL constraint violated for column: iso3.` |
 
 *(Captura: salida de ambas celdas.)*
 
@@ -154,7 +163,7 @@ nulos, todos los años dentro del periodo, todos los códigos son países y Koso
 
 ## Pendientes antes de entregar
 
-- [ ] Rellenar los números marcados con ___ tras ejecutar.
+- [x] Rellenar los números tras ejecutar.
 - [ ] Insertar las capturas señaladas.
 - [ ] Repartir estas secciones en los apartados del guion oficial de la memoria.
 - [ ] Redactar la declaración de uso de IA.
