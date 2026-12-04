@@ -2,8 +2,7 @@
 
 Funciones reutilizables que importan los notebooks.
 
-- xlsx_a_csv.py: convierte el XLSX de accidentes a CSV de texto
-- Función de perfilado de tablas
-- metricas_accidentes.py: una función de métrica por regla de limpieza
-- Función de llamada HTTP con timeout, reintentos y control de códigos
-- descargar_apis.py: descarga local de las APIs si Databricks no tiene salida a Internet
+- peticiones_http.py: llamadas a las APIs con timeout, reintentos y control de códigos HTTP
+- perfilado.py: función `perfilar()` que hace el perfilado de cualquier tabla
+- descargar_apis.py: descarga local de las tres fuentes si Databricks no tiene salida a Internet
+- metricas_paises.py: una función de métrica por regla de limpieza (pendiente)

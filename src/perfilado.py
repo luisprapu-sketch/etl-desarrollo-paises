@@ -19,21 +19,25 @@ COLUMNAS_TECNICAS = ["_ingest_ts", "_source_file", "_corrupt_record"]
 
 
 def _mas_frecuentes(spark, expresion, cuantos):
-    """Devuelve los valores más repetidos como texto: 'valor (veces); valor (veces)'."""
+    """Devuelve los valores más repetidos como texto: 'valor (veces); valor (veces)'.
+
+    La columna auxiliar se llama valor_perfil para que no choque con una columna de la
+    tabla que se llame valor.
+    """
     consulta = f"""
-        SELECT valor, count(*) AS veces
+        SELECT valor_perfil, count(*) AS veces
         FROM perfil_tabla
-        LATERAL VIEW OUTER explode(array({expresion})) t AS valor
-        WHERE valor IS NOT NULL
-        GROUP BY valor
-        ORDER BY veces DESC, valor
+        LATERAL VIEW OUTER explode(array({expresion})) t AS valor_perfil
+        WHERE valor_perfil IS NOT NULL
+        GROUP BY valor_perfil
+        ORDER BY veces DESC, valor_perfil
         LIMIT {cuantos}
     """
     texto = ""
     for fila in spark.sql(consulta).collect():
         if texto != "":
             texto = texto + "; "
-        texto = texto + f"{fila['valor']} ({fila['veces']})"
+        texto = texto + f"{fila['valor_perfil']} ({fila['veces']})"
     return texto
 
 
