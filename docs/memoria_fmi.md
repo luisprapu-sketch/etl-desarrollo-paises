@@ -46,8 +46,10 @@ lo que contestó la API.
 ### Particularidad de esta fuente
 
 El FMI no devuelve filas, sino un diccionario en tres niveles: indicador → país → año → valor.
-Como los países y los años son claves que cambian, el esquema se declara con `MapType`, y tres
-`explode` seguidos lo convierten en una fila por indicador, país y año.
+Igual que con la API de tipos de cambio del laboratorio de la S3, cada fichero se abre con
+`json.load` y se recorre con tres bucles `for`, uno por nivel, que van guardando una tupla por
+dato. Con esa lista se crea el DataFrame con `spark.createDataFrame` y un esquema explícito, todo
+como texto.
 
 La API devuelve **todos los años que tiene**, desde 1980, y **previsiones** hasta varios años en
 el futuro. En bronze se guarda todo tal cual; los años que sobran se quitan en silver (R08).
