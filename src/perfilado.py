@@ -2,7 +2,7 @@
 
 Uso en un notebook:
     from perfilado import perfilar
-    display(perfilar(spark.table("workspace.accidentes_madrid.bronze_accidentes")))
+    display(perfilar(spark.table("workspace.desarrollo_paises.bronze_fmi")))
 
 Qué devuelve (una fila por columna):
     filas, nulos, vacios, pct_nulos_vacios, distintos,
@@ -25,11 +25,10 @@ def _mas_frecuentes(spark, expresion, cuantos):
     tabla que se llame valor.
     """
     consulta = f"""
-        SELECT valor_perfil, count(*) AS veces
+        SELECT {expresion} AS valor_perfil, count(*) AS veces
         FROM perfil_tabla
-        LATERAL VIEW OUTER explode(array({expresion})) t AS valor_perfil
-        WHERE valor_perfil IS NOT NULL
-        GROUP BY valor_perfil
+        WHERE {expresion} IS NOT NULL
+        GROUP BY {expresion}
         ORDER BY veces DESC, valor_perfil
         LIMIT {cuantos}
     """
