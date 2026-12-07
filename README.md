@@ -37,8 +37,39 @@ Ninguna fuente necesita clave, así que el repositorio no contiene credenciales.
 
 ## Cómo ejecutar
 
-Pendiente de completar.
+Requisitos: una cuenta de Databricks Free Edition con Unity Catalog. Ninguna fuente necesita clave.
+
+1. En Databricks, **Workspace → Create → Git folder** y pega la URL de este repositorio.
+2. Abre los notebooks de la carpeta `notebooks/` y ejecútalos con **Run all**, en este orden:
+
+   | Paso | Notebook | Qué hace |
+   |---|---|---|
+   | 1 | `00_config` | Crea el esquema y el volumen `raw`, y define parámetros y nombres de tabla |
+   | 2 | `01a`, `01b`, `01c` | Descargan las tres fuentes a `raw` y cargan las tablas bronze |
+   | 3 | `02_perfilado` | Perfila las tres fuentes y lista los problemas de calidad |
+   | 4 | `03a`, `03b`, `03c` | Limpian cada fuente a silver (R01-R16), con cuarentena y restricciones Delta |
+   | 5 | `03d_silver_paises_anio` | Une las tres fuentes por país y año (R17-R18) |
+   | 6 | `04_metricas_calidad` | Calcula la calidad de bronze y silver en `calidad_metricas` |
+
+   No hace falta ejecutar `00_config` a mano en los demás: cada notebook lo llama con `%run ./00_config`.
+3. Todos los notebooks se pueden volver a ejecutar enteros sin errores ni filas duplicadas (las tablas se sobrescriben).
+
+**Si Databricks no tiene salida a Internet**, los notebooks 01 usan la copia que haya en el volumen. Para tenerla, desde la raíz del repositorio en tu ordenador:
+
+    python src/descargar_apis.py
+
+y sube cada fichero de `descargas/` a su carpeta del volumen: `/Volumes/workspace/desarrollo_paises/raw/banco_mundial/`, `.../fmi/` y `.../idh/`.
 
 ## Parámetros
 
-Pendiente de completar.
+Se definen como widgets en `00_config` y los usan todos los notebooks. Se pueden cambiar en la barra de widgets de arriba del notebook sin tocar el código.
+
+| Widget | Valor por defecto | Para qué sirve |
+|---|---|---|
+| `catalogo` | `workspace` | Catálogo de Unity Catalog donde se crean las tablas |
+| `esquema` | `desarrollo_paises` | Esquema donde se crean el volumen y todas las tablas |
+| `volumen_raw` | `raw` | Volumen donde se guardan los ficheros crudos de cada fuente |
+| `anio_inicio` | `2010` | Primer año que se descarga y se acepta en silver |
+| `anio_fin` | `2023` | Último año que se descarga y se acepta en silver |
+
+Los indicadores que se descargan (10 del Banco Mundial y 5 del FMI) están en los diccionarios `INDICADORES_BM` e `INDICADORES_FMI` de `00_config`. Si cambias los años, cambia también `ANIO_INICIO` y `ANIO_FIN` en `src/descargar_apis.py`.
