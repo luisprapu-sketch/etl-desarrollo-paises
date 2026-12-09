@@ -32,7 +32,8 @@ Ninguna fuente necesita clave, así que el repositorio no contiene credenciales.
 
 - notebooks/: notebooks de Databricks, numerados en orden de ejecución (ver notebooks/README.md)
 - src/: funciones reutilizables
-- docs/: memoria, informe de calidad y evidencias
+- docs/: memoria, informe de calidad y evidencias (docs/t2/: diseño del modelo, arquitectura y evidencias del Trabajo 2)
+- jobs/: definición del Job de Databricks exportada (Trabajo 2)
 - muestras/: muestras pequeñas para pruebas
 
 ## Cómo ejecutar
@@ -73,3 +74,17 @@ Se definen como widgets en `00_config` y los usan todos los notebooks. Se pueden
 | `anio_fin` | `2023` | Último año que se descarga y se acepta en silver |
 
 Los indicadores que se descargan (10 del Banco Mundial y 5 del FMI) están en los diccionarios `INDICADORES_BM` e `INDICADORES_FMI` de `00_config`. Si cambias los años, cambia también `ANIO_INICIO` y `ANIO_FIN` en `src/descargar_apis.py`.
+
+## Trabajo 2 · Modelo dimensional (en curso)
+
+Capa gold en estrella sobre las tablas silver del Trabajo 1:
+
+| Tabla | Tipo | Grano / contenido |
+|---|---|---|
+| fact_indicador | Hechos | Una fila por país, indicador y año |
+| dim_pais | Dimensión SCD2 | Países con histórico (nivel de renta) |
+| dim_indicador | Dimensión SCD1 | Los 16 indicadores y su tipo de medida |
+| dim_fecha | Dimensión generada | Fechas del periodo de los hechos |
+
+Notebooks 05 a 11 (ver notebooks/README.md), orquestados con un Job (jobs/). El diseño y la arquitectura se
+documentan en docs/t2/.
