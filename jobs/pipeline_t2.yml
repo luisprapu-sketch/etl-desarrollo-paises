@@ -1,0 +1,100 @@
+resources:
+  jobs:
+    pipeline_t2_desarrollo_paises:
+      name: pipeline_t2_desarrollo_paises
+      tasks:
+        - task_key: 01a_extraccion_bm
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/01a_extraccion_banco_mundial
+            source: WORKSPACE
+        - task_key: 01b_extraccion_fmi
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/01b_extraccion_fmi
+            source: WORKSPACE
+        - task_key: 01c_extraccion_idh
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/01c_extraccion_idh
+            source: WORKSPACE
+        - task_key: 03a_silver_bm
+          depends_on:
+            - task_key: 01a_extraccion_bm
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/03a_silver_banco_mundial
+            source: WORKSPACE
+        - task_key: 03b_silver_fmi
+          depends_on:
+            - task_key: 01a_extraccion_bm
+            - task_key: 01b_extraccion_fmi
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/03b_silver_fmi
+            source: WORKSPACE
+        - task_key: 03c_silver_idh
+          depends_on:
+            - task_key: 01c_extraccion_idh
+            - task_key: 03a_silver_bm
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/03c_silver_idh
+            source: WORKSPACE
+        - task_key: 03d_silver_paises_anio
+          depends_on:
+            - task_key: 03c_silver_idh
+            - task_key: 03a_silver_bm
+            - task_key: 03b_silver_fmi
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/03d_silver_paises_anio
+            source: WORKSPACE
+        - task_key: 05_dim_fecha
+          depends_on:
+            - task_key: 03d_silver_paises_anio
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/05_gold_dim_fecha
+            source: WORKSPACE
+        - task_key: 06_dim_indicador
+          depends_on:
+            - task_key: 03d_silver_paises_anio
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/06_gold_dim_indicador
+            source: WORKSPACE
+        - task_key: 07_dim_pais
+          depends_on:
+            - task_key: 03d_silver_paises_anio
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/07_gold_dim_pais_scd2
+            source: WORKSPACE
+        - task_key: 08_fact_indicador
+          depends_on:
+            - task_key: 07_dim_pais
+            - task_key: 05_dim_fecha
+            - task_key: 06_dim_indicador
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/08_gold_fact_indicador
+            source: WORKSPACE
+        - task_key: 09_calidad
+          depends_on:
+            - task_key: 08_fact_indicador
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/09_gold_calidad
+            source: WORKSPACE
+        - task_key: 10_vistas_consumo
+          depends_on:
+            - task_key: 09_calidad
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/10_gold_vistas_consumo
+            source: WORKSPACE
+        - task_key: 11_preguntas
+          depends_on:
+            - task_key: 10_vistas_consumo
+          notebook_task:
+            notebook_path: /Workspace/Users/alejandro.espi@cunef.edu/etl-desarrollo-paises/notebooks/11_preguntas_negocio
+            source: WORKSPACE
+      queue:
+        enabled: true
+      parameters:
+        - name: catalogo
+          default: workspace
+        - name: esquema
+          default: desarrollo_paises
+        - name: fecha_proceso
+          default: "{{job.start_time.iso_date}}"
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: /Workspace/Users/alejandro.espi@cunef.edu
