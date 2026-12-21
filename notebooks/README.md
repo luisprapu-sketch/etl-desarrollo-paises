@@ -17,7 +17,7 @@ Trabajo 2 (capa gold): 05/06/07 → 08 → 09 → 10 → 11
 | 03d_silver_paises_anio | Unión por país y año, cuarentena, restricciones y comentarios (R17-R18) | Alejandro |
 | 04_metricas_calidad | Tabla calidad_metricas y asserts | Alejandro |
 
-## Trabajo 2 · capa gold (en curso)
+## Trabajo 2 · capa gold
 
 | Notebook | Contenido | Responsable |
 |---|---|---|
@@ -27,4 +27,4 @@ Trabajo 2 (capa gold): 05/06/07 → 08 → 09 → 10 → 11
 | 08_gold_fact_indicador | fact_indicador (una fila por país, indicador y año), MERGE e idempotencia | Luis |
 | 09_gold_calidad | Comprobaciones de gold: grano, claves huérfanas, sumas de control | Luis |
 | 10_gold_vistas_consumo | Vistas y agregados para consultar | Alejandro |
-| 11_preguntas_negocio | Las 5 preguntas de negocio en SQL | Luis y Alejandro |
+| 11_preguntas_negocio | Las 5 preguntas de negocio en SQL (P1, P2 y P5 Luis; P3 y P4 Alejandro) | Luis y Alejandro |

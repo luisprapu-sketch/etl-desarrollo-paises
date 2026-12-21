@@ -1,25 +1,27 @@
 # Job del pipeline (Trabajo 2)
 
-Aquí va la definición del Job **exportada desde Databricks** (Jobs & Pipelines → el Job → *View as code* → YAML/JSON).
-No se escribe a mano: se crea el Job en la interfaz y se exporta.
+`pipeline_t2.yml` es la definición del Job `pipeline_t2_desarrollo_paises`, exportada desde Databricks
+(Jobs & Pipelines → el Job → *View as code* → YAML). El Job se creó en la interfaz.
 
-## Tareas previstas
+- **14 tareas** de tipo notebook, todas en cómputo serverless.
+- **Parámetros del Job:** `catalogo` (`workspace`), `esquema` (`desarrollo_paises`) y `fecha_proceso`
+  (`{{job.start_time.iso_date}}`). Sustituyen a los widgets de `00_config`.
+- **Cola activada**, para que dos lanzamientos no se ejecuten a la vez.
 
 ```
-01a, 01b, 01c  (extracción a bronze)
+01a, 01b, 01c            extracción a bronze
       ↓
-03a, 03b, 03c  (silver por fuente)
+03a, 03b, 03c            silver por fuente (03b espera también a 01a y 03c a 03a)
       ↓
-03d  (silver_paises_anio)
+03d                      silver_paises_anio
       ↓
-05, 06, 07  (dimensiones)
+05, 06, 07               dimensiones
       ↓
-08  (fact_indicador, MERGE)
+08                       fact_indicador (carga inicial + MERGE)
       ↓
-09  (calidad: falla el Job si algo no cuadra)  →  10 (vistas de consumo)
+09                       calidad de gold: si una comprobación falla, el Job se para
+      ↓
+10 → 11                  vistas de consumo y preguntas de negocio
 ```
 
-Requisitos: al menos 3 tareas con dependencias, computación serverless y parámetros por `dbutils.widgets`
-(catálogo, esquema, fecha de proceso). Hay que guardar al menos una ejecución correcta.
-
-Fichero a dejar aquí: `pipeline_t2.yml`.
+Las capturas del grafo y de una ejecución correcta están en `docs/t2/`.

@@ -1,15 +1,14 @@
-# Trabajo 2 · Evidencias
+# Trabajo 2 · Documentación y evidencias
 
-Lo que pide el enunciado en `docs/` para el Trabajo 2:
+| Fichero | Qué es |
+|---|---|
+| `T2_Prados_Espi_Memoria.pdf` | Memoria del Trabajo 2 (y su `.docx` editable) |
+| `diseno_modelo.md` | Diseño del modelo: proceso, grano, matriz bus, dimensiones, SCD y medidas |
+| `arquitectura.md` | Arquitectura de extremo a extremo y justificación de las decisiones |
+| `diagrama_arquitectura.png` | Diagrama fuentes → raw → bronze → silver → gold → consumo, con el Job |
+| `job_grafo.png` | Grafo del Job `pipeline_t2_desarrollo_paises` (14 tareas) |
+| `job_ejecucion.png` | Ejecución correcta del Job |
+| `job_historial.png` | Historial de ejecuciones del Job (dos correctas y una cancelada a mano) |
+| `fact_describe_history.png` | `DESCRIBE HISTORY` de `fact_indicador` tras la prueba de idempotencia |
 
-| Fichero | Qué es | Estado |
-|---|---|---|
-| `diagrama_arquitectura.png` | Diagrama fuentes → bronze → silver → gold → consumo, con orquestación | hecho |
-| `job_grafo.png` | Captura del grafo del Job | hecho |
-| `job_ejecucion.png` | Captura de una ejecución correcta del Job | hecho |
-| `job_historial.png` | Historial de ejecuciones del Job (dos correctas y una cancelada a mano) | hecho |
-| `fact_describe_history.png` | DESCRIBE HISTORY de `fact_indicador` filtrado a las operaciones MERGE | hecho |
-| `diseno_modelo.md` | Diseño del modelo (grano, matriz bus, SCD, medidas) | en curso |
-| `arquitectura.md` | Justificación de la arquitectura | hecho |
-
-La memoria (`T2_…_Memoria.pdf`, máximo 6 páginas) y las diapositivas de la presentación también irán en esta carpeta.
+La definición del Job está en `jobs/pipeline_t2.yml` y las consultas de las preguntas en `sql/preguntas_negocio.sql`.
